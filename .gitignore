@@ -1,31 +1,37 @@
+
 # 🐍 Python
 __pycache__/
-*__pycache__/
 *.py[cod]
-.vercel/
 *.pyo
 *.pyd
 
-# 📦 Entorno virtual
+# ☁️ Vercel
+.vercel/
+
+# 📦 Entornos virtuales
 venv/
+.venv/
 env/
 ENV/
 
 # 🔐 Variables de entorno
 .env
+.env.*
 
 # 🗄️ Base de datos
 db.sqlite3
+db.sqlite3-journal
 
 # 📁 Archivos estáticos compilados
 staticfiles/
 
-# 📁 Media (uploads si usás)
+# 📁 Media (uploads)
 media/
 
 # 🧪 Testing / coverage
 .coverage
 htmlcov/
+.pytest_cache/
 
 # 🧠 IDEs / editores
 .vscode/
@@ -34,6 +40,6 @@ htmlcov/
 # 🧾 Logs
 *.log
 
-# 🗂️ OS
+# 🗂️ Sistema operativo
 .DS_Store
 Thumbs.db
