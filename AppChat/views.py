@@ -9,6 +9,8 @@ from django.core.files.storage import default_storage
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
 from .forms import RegisterForm
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import AuthenticationForm
 
 def coming_soon(request):
     return render(request, "coming_soon.html")
@@ -17,21 +19,25 @@ def coming_soon(request):
 
 def nickname(request):
     if request.method == "POST":
-        form = RegisterForm(request.POST)
-        
+        form = AuthenticationForm(request, data=request.POST)
+
         if form.is_valid():
-            user = form.save()
-            login(request,user)
+            user = form.get_user()
+            login(request, user)
             return redirect("hellochat")
     else:
-        form = RegisterForm()
-    
-    return render(request, "nickname.html", {"form":form})
+        form = AuthenticationForm()
 
-# VIEW 1: Carga la página principal del chat con el username desde sesión
+    return render(request, "nickname.html", {"form": form})
+
+@login_required
 def hellochat(request):
-    username = request.session.get('username')
-    return render(request, "chat.html", {'username': username})
+    print("Usuario autenticado:", request.user.is_authenticated)
+    print("Usuario:", request.user)
+    print("Username:", request.user.username)
+
+    username = request.user.username
+    return render(request, "chat.html", {"username": username}) 
 
 # BUSCA USUARIOS: Busca usuarios por texto (query) y devuelve resultados al template
 def get_recent_chats(user):

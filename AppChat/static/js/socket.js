@@ -48,6 +48,9 @@ export function openChat(receiver) {
 
     newSocket.onmessage = (e) => {
         const data = JSON.parse(e.data);
+        console.log("Remitente:", data.sender);
+        console.log("Usuario actual:", currentUser);
+        console.log("¿Soy yo?:", data.sender === currentUser);
         console.log(currentUser)
         const isMe = data.sender === currentUser;
         if (data.msg_type === "text") {

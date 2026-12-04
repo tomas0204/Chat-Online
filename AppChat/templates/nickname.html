@@ -4,31 +4,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
+
     <link rel="stylesheet" href="{% static 'nickname.css' %}">
-    
-    <title>Register</title>
+
+    <title>Login</title>
 </head>
 <body>
     <main class="login-form">
-        
+
         <header class="text">
-            Welcome 👋
+            Welcome back 👋
         </header>
 
-        <h4>--------</h4>
+        <h4>Login to Chat Online</h4>
 
         <form method="post" action="{% url 'nickname' %}">
             {% csrf_token %}
 
             {{ form.as_p }}
 
-
             {% if error %}
                 <p class="error">{{ error }}</p>
             {% endif %}
 
-            <button type="submit">Enter</button>
+            <button type="submit">Login</button>
         </form>
 
     </main>

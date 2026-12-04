@@ -8,10 +8,17 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         user = self.scope["user"]
         if user.is_authenticated:
-            sender = user.username
-            receiver = self.scope["url_route"]["kwargs"]["receiver"]
-            self.room_name = "_".join(sorted([sender, receiver]))
+            sender = user.id
+            receiver_username = self.scope["url_route"]["kwargs"]["receiver"]
+            receiver = await self.get_receiver(receiver_username)
+            
+            if receiver is None:
+                await self.close()
+                return
+            
+            self.room_name = "_".join(map(str, sorted([sender, receiver.id])))
             self.room_group_name = f"chat_{self.room_name}" 
+            
 
             # Unirse al grupo
             await self.channel_layer.group_add(
