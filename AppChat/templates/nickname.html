@@ -7,7 +7,7 @@
     
     <link rel="stylesheet" href="{% static 'nickname.css' %}">
     
-    <title>Set Username</title>
+    <title>Register</title>
 </head>
 <body>
     <main class="login-form">
@@ -16,22 +16,13 @@
             Welcome 👋
         </header>
 
-        <h4>Set a username to get started</h4>
+        <h4>--------</h4>
 
         <form method="post" action="{% url 'nickname' %}">
             {% csrf_token %}
 
             {{ form.as_p }}
 
-            <div class="field">
-                <input 
-                    type="text" 
-                    name="username" 
-                    placeholder="Username" 
-                    autocomplete="off" 
-                    required
-                >
-            </div>
 
             {% if error %}
                 <p class="error">{{ error }}</p>

@@ -2,23 +2,28 @@ import json
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from .models import Message
+from .models import User
 
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
-        sender = self.scope["url_route"]["kwargs"]["sender"]
-        receiver = self.scope["url_route"]["kwargs"]["receiver"]
-        self.room_name = "_".join(sorted([sender, receiver]))
-        self.room_group_name = f"chat_{self.room_name}" 
+        user = self.scope["user"]
+        if user.is_authenticated:
+            sender = user.username
+            receiver = self.scope["url_route"]["kwargs"]["receiver"]
+            self.room_name = "_".join(sorted([sender, receiver]))
+            self.room_group_name = f"chat_{self.room_name}" 
 
-        # Unirse al grupo
-        await self.channel_layer.group_add(
-            self.room_group_name,
-            self.channel_name
-        )
+            # Unirse al grupo
+            await self.channel_layer.group_add(
+                self.room_group_name,
+                self.channel_name
+            )
 
-        print(f"✅ Connected to room: {self.room_name}")
+            print(f"✅ Connected to room: {self.room_name}")
 
-        await self.accept()
+            await self.accept()
+        else: 
+            await self.close()
 
     async def disconnect(self, close_code):
         print("Socket cerrado con código:", close_code)
@@ -29,41 +34,55 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     # 📩 recibir mensaje desde JS
     async def receive(self, text_data):
-
+        # 1. Obtener datos del mensaje
         data = json.loads(text_data)
-
         msg_type = data.get("type", "text")
-        sender = self.scope["url_route"]["kwargs"]["sender"]
+        message = data.get("message")
+        audio_url = data.get("audio_url")
 
+        # 2. Identificar remitente
+        user = self.scope["user"]
+        sender = user.username
+
+        # 3. Obtener destinatario
+        receiver = await self.get_receiver(data.get("to"))
+        
+        if receiver is None:
+            return
+
+        # 4. Enviar mensaje al grupo del chat
         await self.channel_layer.group_send(
             self.room_group_name,
             {
-                'type': 'chat_message',
-                'data': data,
-                'sender': sender,
-                'msg_type': msg_type,
+                "type": "chat_message",
+                "data": data,
+                "sender": sender,
+                "msg_type": msg_type,
             }
         )
-        
-        receiver = data.get("to")
-        
+
+        # 5. Enviar notificación al destinatario
         await self.channel_layer.group_send(
-            f"user_{receiver}",
+            f"user_{receiver.username}",
             {
                 "type": "notify",
                 "data": {
                     "type": "chat_message",
                     "from": sender,
-                    "message": data.get("message"),
-                    "audio_url": data.get("audio_url"),
+                    "message": message,
+                    "audio_url": audio_url,
                 }
             }
         )
-        
-        await self.save_message(sender, receiver, data.get("message"))
-            
-        print(f"📩 Mensaje enviado al grupo {self.room_group_name}: {data.get('message')} de {self.scope['user'].username}")
 
+        # 6. Guardar mensaje en la base de datos
+        await self.save_message(sender, receiver, message)
+
+        # 7. Registrar operación
+        print(
+            f"📩 Mensaje enviado al grupo {self.room_group_name}: "
+            f"{message} de {sender}"
+        )
                 
     @database_sync_to_async
     def save_message(self, sender, receiver, content):
@@ -72,6 +91,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
             receiver=receiver,
             content=content
     )
+        
+    @database_sync_to_async
+    def get_receiver(self, username):
+        try: 
+            return User.objects.get(username=username)
+        except User.DoesNotExist:
+            return None
     
     # 📤 enviar mensaje al frontend
     async def chat_message(self, event):
@@ -87,15 +113,20 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
 class NotificationConsumer(AsyncWebsocketConsumer):
     async def connect(self):
-        self.username = self.scope["url_route"]["kwargs"]["username"]
-        self.room_group_name = f"user_{self.username}"
-        print(f"✅ Connected to notifications for user: {self.username}")
-        await self.channel_layer.group_add(
-            self.room_group_name,
-            self.channel_name
-        )
-        
-        await self.accept()
+        user = self.scope["user"]
+        if user.is_authenticated:
+            
+            self.username = user.username
+            self.room_group_name = f"user_{self.username}"
+            print(f"✅ Connected to notifications for user: {self.username}")
+            await self.channel_layer.group_add(
+                self.room_group_name,
+                self.channel_name
+            )
+            
+            await self.accept()
+        else: 
+            await self.close()
         
     async def disconnect(self, close_code):
         await self.channel_layer.group_discard(

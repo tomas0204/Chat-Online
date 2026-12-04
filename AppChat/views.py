@@ -4,35 +4,29 @@ from .models import Message
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.models import User
-from django.contrib.auth import login, authenticate
+from django.contrib.auth import login
 from django.core.files.storage import default_storage
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
+from .forms import RegisterForm
 
 def coming_soon(request):
     return render(request, "coming_soon.html")
 
 # INICIO: Maneja el formulario inicial, guarda el username en sesión y en la DB, y redirige al chat
+
 def nickname(request):
     if request.method == "POST":
-        username = request.POST.get("username")
+        form = RegisterForm(request.POST)
         
-        if username: # Verifica si el nombre de usuario no está vacío
-            user, created = User.objects.get_or_create(username=username)
-            if created: 
-                user.set_unusable_password() 
-                user.save()
-                print(f"Usuario creado: {username}")
-            else:
-                print(f"Usuario existente: {username}")
-            
-            login(request, user)  # Inicia sesión para el usuario
-            request.session['username'] = username  # Guarda el nombre de usuario en la sesión
+        if form.is_valid():
+            user = form.save()
+            login(request,user)
+            return redirect("hellochat")
+    else:
+        form = RegisterForm()
     
-            return redirect('hellochat') # Redirige a la vista hellochat
-        else:
-            print("No se proporcionó un nombre de usuario válido")
-    return render(request, "nickname.html")
+    return render(request, "nickname.html", {"form":form})
 
 # VIEW 1: Carga la página principal del chat con el username desde sesión
 def hellochat(request):
