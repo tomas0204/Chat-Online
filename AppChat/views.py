@@ -4,7 +4,7 @@ from .models import Message
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.models import User
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.core.files.storage import default_storage
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
@@ -17,18 +17,25 @@ def coming_soon(request):
 
 # INICIO: Maneja el formulario inicial, guarda el username en sesión y en la DB, y redirige al chat
 
-def login(request):
+def login_user(request):
     if request.method == "POST":
         form = AuthenticationForm(request, data=request.POST)
 
         if form.is_valid():
             user = form.get_user()
+            print(request)
+            print(user)
             login(request, user)
             return redirect("hellochat")
     else:
         form = AuthenticationForm()
 
     return render(request, "login.html", {"form": form})
+
+def logout_user(request):
+    logout(request)
+    return redirect("login")
+    
 
 def register(request):
     if request.method == "POST":

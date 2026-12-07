@@ -6,7 +6,8 @@ from ChatOnlineP import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
-    path("",login, name="login"),
+    path("",login_user, name="login"),
+    path("logout/", logout_user, name="logout_user"),
     path("register",register, name="register"),
     path("chat",hellochat,name="hellochat"),
     path("users", search_users, name="search_users"),
