@@ -17,7 +17,7 @@ def coming_soon(request):
 
 # INICIO: Maneja el formulario inicial, guarda el username en sesión y en la DB, y redirige al chat
 
-def nickname(request):
+def login(request):
     if request.method == "POST":
         form = AuthenticationForm(request, data=request.POST)
 
@@ -28,7 +28,19 @@ def nickname(request):
     else:
         form = AuthenticationForm()
 
-    return render(request, "nickname.html", {"form": form})
+    return render(request, "login.html", {"form": form})
+
+def register(request):
+    if request.method == "POST":
+        form = RegisterForm(request.POST)
+        
+        if form.is_valid():
+            user = form.save()
+            return redirect("login")
+    else:
+        form = RegisterForm()
+    
+    return render(request, "register.html", {"form":form})
 
 @login_required
 def hellochat(request):
@@ -69,7 +81,7 @@ def get_recent_chats(user):
     return chats.values()
 
 def search_users(request):
-    username = request.session.get('username')
+    username = request.user.username    
     query = request.GET.get('query', '')
     users = User.objects.filter(username__icontains=query) if query else []
     recent_chats = list(get_recent_chats(request.user))
