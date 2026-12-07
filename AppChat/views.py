@@ -11,6 +11,7 @@ from django.db.models import Q
 from .forms import RegisterForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
+from .models import Message
 
 def coming_soon(request):
     return render(request, "coming_soon.html")
@@ -64,26 +65,26 @@ def get_recent_chats(user):
 
     # Trae todos los mensajes donde participa el usuario
     messages = Message.objects.filter(
-        sender=user.username
-    ) | Message.objects.filter(
-        receiver=user.username
-    )
-
-    messages = messages.order_by("-timestamp")
+        Q(sender=user) | Q(receiver=user)
+    ).order_by("-timestamp")
 
     chats = {}
     
     for msg in messages:
-        # identificar el otro usuario
-        other = msg.receiver if msg.sender == user.username else msg.sender
-
-        if other not in chats:
-            chats[other] = {
-                "username": other,
+        
+        if msg.sender_id == user.id:
+            other_user = msg.receiver
+        else:
+            other_user = msg.sender
+        
+        if other_user.id not in chats:
+            chats[other_user.id] = {
+                "username": other_user.username,
                 "last_message": msg.content,
                 "time": msg.timestamp.strftime("%H:%M"),
-                "unread": 0  # después lo mejoramos
+                "unread": 0
             }
+        
 
     return chats.values()
 
@@ -96,11 +97,6 @@ def search_users(request):
     print(recent_chats)
     return render(request, 'chat.html',{'username': username, 'users': users, 'recent_chats': recent_chats, 'query': query})
 
-# VIEW 3: Muestra el perfil de un usuario específico según el username recibido
-def user_profile(request, username):
-    receiver = get_object_or_404(User, username=username)
-    username = request.session.get('username')
-    return render(request, 'user_profile.html', {'receiver': receiver, 'username': username})
 
 @csrf_exempt
 def upload_audio(request):

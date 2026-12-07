@@ -19,8 +19,8 @@ class UsersForm(forms.ModelForm):
         fields = ['username']
 
 class Message(models.Model):
-    sender = models.CharField(max_length=100)
-    receiver = models.CharField(max_length=100)
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sent_messages")
+    receiver = models.ForeignKey(User, on_delete=models.CASCADE, related_name="received_messages")
     content = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
 
