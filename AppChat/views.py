@@ -111,6 +111,9 @@ def upload_audio(request):
 
 def get_messages(request, user, other_user):
 
+    user = User.objects.get(username=user)
+    other_user = User.objects.get(username=other_user)
+    
     messages = Message.objects.filter(
         Q(sender=user, receiver=other_user) |
         Q(sender=other_user, receiver=user)
@@ -118,7 +121,7 @@ def get_messages(request, user, other_user):
 
     data = [
         {
-            "sender": msg.sender,
+            "sender": msg.sender.username,
             "message": msg.content,
             "timestamp": msg.timestamp.strftime("%H:%M")
         }

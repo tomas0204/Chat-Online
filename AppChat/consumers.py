@@ -83,7 +83,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         )
 
         # 6. Guardar mensaje en la base de datos
-        await self.save_message(sender, receiver, message)
+        await self.save_message(user, receiver, message)
 
         # 7. Registrar operación
         print(
