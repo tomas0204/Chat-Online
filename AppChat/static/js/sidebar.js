@@ -12,42 +12,6 @@ function ensureRecentListMarkers() {
     });
 }
 
-function getSavedRecentChats() {
-    try {
-        const saved = localStorage.getItem(RECENT_STORAGE_KEY);
-        return saved ? JSON.parse(saved) : [];
-    } catch (error) {
-        console.warn("No se pudieron restaurar los chats recientes:", error);
-        return [];
-    }
-}
-
-function saveRecentChats() {
-    if (!recentMessagesContainer) return;
-
-    const entries = Array.from(recentMessagesContainer.querySelectorAll("li[data-recent-entry]"))
-        .map((li) => {
-            const link = li.querySelector("a[data-username]");
-            const username = link?.dataset.username;
-
-            if (!username) return null;
-
-            return {
-                username,
-                message: li.querySelector(".content-message-text")?.textContent || "",
-                time: li.querySelector(".content-message-time")?.textContent || "",
-                unread: parseInt(li.querySelector(".content-message-unread")?.textContent || "0", 10),
-            };
-        })
-        .filter(Boolean);
-
-    try {
-        localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(entries));
-    } catch (error) {
-        console.warn("No se pudieron guardar los chats recientes:", error);
-    }
-}
-
 function getCurrentTime() {
     const now = new Date();
     return now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -137,20 +101,6 @@ export function initializeRecentSidebar() {
     if (!recentMessagesContainer) return;
 
     ensureRecentListMarkers();
-
-    const savedChats = getSavedRecentChats();
-    const title = recentMessagesContainer.querySelector(".content-message-title");
-
-    if (savedChats.length > 0) {
-        recentMessagesContainer.querySelectorAll("li[data-recent-entry]").forEach((entry) => entry.remove());
-
-        savedChats.forEach((chat) => {
-            const li = createRecentItem(chat.username, chat.message, chat.time, chat.unread);
-            recentMessagesContainer.insertBefore(li, title?.nextSibling || null);
-        });
-    }
-
-    saveRecentChats();
 }
 
 export function addToRecent(username, message = "") {

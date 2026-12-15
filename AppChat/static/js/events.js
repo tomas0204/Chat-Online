@@ -40,7 +40,6 @@ document.addEventListener("click", function (e) {
     const username = el.dataset.username;
 
     addToRecent(username);
-    openChat(username);
 });
 
 sendBtn.addEventListener("click", function () {
