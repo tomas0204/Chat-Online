@@ -12,7 +12,7 @@ function getWebSocketURL(path) {
 }
 
 async function loadMessages(user, other_user) {
-
+    console.log("CARGANDO HISTORIAL", user, other_user);
     const response = await fetch(
         `/messages/${user}/${other_user}/`
     );
@@ -35,7 +35,7 @@ async function loadMessages(user, other_user) {
 
 export function openChat(receiver) {
     const sender = currentUser;
-
+    console.log("ABRIENDO CHAT", receiver);
     document.getElementById("chat-username-open").textContent = receiver;
     setCurrentReceiver(receiver);
     document.querySelector(".conversation-wrapper").innerHTML = "";
@@ -54,6 +54,9 @@ export function openChat(receiver) {
 
     newSocket.onmessage = (e) => {
         const data = JSON.parse(e.data);
+        console.log("Remitente:", data.sender);
+        console.log("Usuario actual:", currentUser);
+        console.log("¿Soy yo?:", data.sender === currentUser);
         console.log(currentUser)
         const isMe = data.sender === currentUser;
         if (data.msg_type === "text") {

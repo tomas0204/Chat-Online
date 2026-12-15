@@ -1,0 +1,40 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="{% static 'nickname.css' %}">
+
+    <title>Login | Chat Online</title>
+</head>
+<body>
+    <main class="login-form">
+
+        <header class="text">
+            Welcome back 👋
+        </header>
+
+        <h4>Login to Chat Online</h4>
+
+        <form method="post" action="{% url 'login' %}">
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            {% if error %}
+                <p class="error">{{ error }}</p>
+            {% endif %}
+
+            <button type="submit">Login</button>
+        </form>
+
+        <div class="auth-link">
+            Don't have an account?
+            <a href="{% url 'register' %}">Create one</a>
+        </div>
+
+    </main>
+</body>
+</html>

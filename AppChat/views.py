@@ -4,40 +4,60 @@ from .models import Message
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.models import User
-from django.contrib.auth import login, authenticate
+from django.contrib.auth import login, logout
 from django.core.files.storage import default_storage
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
+from .forms import RegisterForm
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import AuthenticationForm
+from .models import Message
 
 def coming_soon(request):
     return render(request, "coming_soon.html")
 
 # INICIO: Maneja el formulario inicial, guarda el username en sesión y en la DB, y redirige al chat
-def nickname(request):
-    if request.method == "POST":
-        username = request.POST.get("username")
-        
-        if username: # Verifica si el nombre de usuario no está vacío
-            user, created = User.objects.get_or_create(username=username)
-            if created: 
-                user.set_unusable_password() 
-                user.save()
-                print(f"Usuario creado: {username}")
-            else:
-                print(f"Usuario existente: {username}")
-            
-            login(request, user)  # Inicia sesión para el usuario
-            request.session['username'] = username  # Guarda el nombre de usuario en la sesión
-    
-            return redirect('hellochat') # Redirige a la vista hellochat
-        else:
-            print("No se proporcionó un nombre de usuario válido")
-    return render(request, "nickname.html")
 
-# VIEW 1: Carga la página principal del chat con el username desde sesión
+def login_user(request):
+    if request.method == "POST":
+        form = AuthenticationForm(request, data=request.POST)
+
+        if form.is_valid():
+            user = form.get_user()
+            print(request)
+            print(user)
+            login(request, user)
+            return redirect("hellochat")
+    else:
+        form = AuthenticationForm()
+
+    return render(request, "login.html", {"form": form})
+
+def logout_user(request):
+    logout(request)
+    return redirect("login")
+    
+
+def register(request):
+    if request.method == "POST":
+        form = RegisterForm(request.POST)
+        
+        if form.is_valid():
+            user = form.save()
+            return redirect("login")
+    else:
+        form = RegisterForm()
+    
+    return render(request, "register.html", {"form":form})
+
+@login_required
 def hellochat(request):
-    username = request.session.get('username')
-    return render(request, "chat.html", {'username': username})
+    print("Usuario autenticado:", request.user.is_authenticated)
+    print("Usuario:", request.user)
+    print("Username:", request.user.username)
+
+    username = request.user.username
+    return render(request, "chat.html", {"username": username}) 
 
 # BUSCA USUARIOS: Busca usuarios por texto (query) y devuelve resultados al template
 def get_recent_chats(user):
@@ -45,31 +65,31 @@ def get_recent_chats(user):
 
     # Trae todos los mensajes donde participa el usuario
     messages = Message.objects.filter(
-        sender=user.username
-    ) | Message.objects.filter(
-        receiver=user.username
-    )
-
-    messages = messages.order_by("-timestamp")
+        Q(sender=user) | Q(receiver=user)
+    ).order_by("-timestamp")
 
     chats = {}
     
     for msg in messages:
-        # identificar el otro usuario
-        other = msg.receiver if msg.sender == user.username else msg.sender
-
-        if other not in chats:
-            chats[other] = {
-                "username": other,
+        
+        if msg.sender_id == user.id:
+            other_user = msg.receiver
+        else:
+            other_user = msg.sender
+        
+        if other_user.id not in chats:
+            chats[other_user.id] = {
+                "username": other_user.username,
                 "last_message": msg.content,
                 "time": msg.timestamp.strftime("%H:%M"),
-                "unread": 0  # después lo mejoramos
+                "unread": 0
             }
+        
 
     return chats.values()
 
 def search_users(request):
-    username = request.session.get('username')
+    username = request.user.username    
     query = request.GET.get('query', '')
     users = User.objects.filter(username__icontains=query) if query else []
     recent_chats = list(get_recent_chats(request.user))
@@ -77,11 +97,6 @@ def search_users(request):
     print(recent_chats)
     return render(request, 'chat.html',{'username': username, 'users': users, 'recent_chats': recent_chats, 'query': query})
 
-# VIEW 3: Muestra el perfil de un usuario específico según el username recibido
-def user_profile(request, username):
-    receiver = get_object_or_404(User, username=username)
-    username = request.session.get('username')
-    return render(request, 'user_profile.html', {'receiver': receiver, 'username': username})
 
 @csrf_exempt
 def upload_audio(request):
@@ -96,6 +111,9 @@ def upload_audio(request):
 
 def get_messages(request, user, other_user):
 
+    user = User.objects.get(username=user)
+    other_user = User.objects.get(username=other_user)
+    
     messages = Message.objects.filter(
         Q(sender=user, receiver=other_user) |
         Q(sender=other_user, receiver=user)
@@ -103,7 +121,7 @@ def get_messages(request, user, other_user):
 
     data = [
         {
-            "sender": msg.sender,
+            "sender": msg.sender.username,
             "message": msg.content,
             "timestamp": msg.timestamp.strftime("%H:%M")
         }

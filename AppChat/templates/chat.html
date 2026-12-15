@@ -35,7 +35,7 @@
               <li>
                 <a href="{% url 'user_profile' username %}"><i class="ri-user-line"></i> Profile</a>
               </li>
-              <li><a href="#"><i class="ri-logout-box-line"></i> Logout</a></li>
+              <li><a href="{% url 'logout_user' %}"><i class="ri-logout-box-line"></i> Logout</a></li>
             </ul>
           </li>
         </ul>
@@ -182,5 +182,7 @@
 
   <script type="module" src="{% static 'js/main.js' %}?v=11"></script>
 </body>
-
+<script>
+    console.log("Username recibido por Django:", document.body.dataset.username);
+</script>
 </html>
