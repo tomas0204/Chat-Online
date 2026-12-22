@@ -36,6 +36,13 @@ async function loadMessages(user, other_user) {
 export function openChat(receiver) {
     const sender = currentUser;
     console.log("ABRIENDO CHAT", receiver);
+
+    document.querySelectorAll(".conversation").forEach((conversation) => {
+        conversation.classList.remove("active");
+    });
+
+    document.querySelector("#conversation-1").classList.add("active");
+
     document.getElementById("chat-username-open").textContent = receiver;
     setCurrentReceiver(receiver);
     document.querySelector(".conversation-wrapper").innerHTML = "";
