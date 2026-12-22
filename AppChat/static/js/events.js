@@ -6,6 +6,8 @@ import {
 } from "./state.js";
 import { openChat, sendMessage } from "./socket.js";
 
+console.log("EVENTS.JS CARGADO");
+
 document.addEventListener("click", function (e) {
     if (e.target.closest(".conversation-item-dropdown-toggle")) {
         const dropdown = e.target.closest(".conversation-item-dropdown");
@@ -112,19 +114,16 @@ document.querySelectorAll('.conversation-form-input').forEach(function (item) {
 })
 
 document.addEventListener("click", function (e) {
-    const item = e.target.closest("[data-conversation]");
-    if (!item) return;
+    const el = e.target.closest(".agree-chat");
+    if (!el) return;
 
     e.preventDefault();
-    openChat(item.dataset.username);
-    document.querySelectorAll('.conversation').forEach(function (i) {
-        i.classList.remove('active');
-    });
 
-    const target = document.querySelector(item.dataset.conversation);
-    if (target) {
-        target.classList.add('active');
-    }
+    const username = el.dataset.username;
+
+    if (!username) return;
+
+    openChat(username);
 });
 
 document.querySelectorAll('.conversation-back').forEach(function (item) {
@@ -214,3 +213,10 @@ getRecordButton().addEventListener("click", async () => {
         console.log("⏹️ grabación detenida...");
     }
 });
+
+document.addEventListener("click", (e) => {
+    console.log("Elemento:", e.target);
+    console.log("Clases:", e.target.classList);
+    console.log("Elemento agree-chat:", e.target.closest(".agree-chat"));
+    console.log("Elemento data-conversation:", e.target.closest("[data-conversation]"));
+}, true);

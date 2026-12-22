@@ -125,7 +125,6 @@ export function addToRecent(username, message = "") {
         );
 
         recentMessagesContainer.insertBefore(li, recentMessagesContainer.children[1]);
-        saveRecentChats();
         return;
     }
 
